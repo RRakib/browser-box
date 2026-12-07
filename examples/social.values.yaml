@@ -1,0 +1,19 @@
+# helm upgrade --install social ./helm/browser-box -n browser-boxes --create-namespace -f examples/social.values.yaml
+image:
+  repository: ghcr.io/rrakib/browser-box
+box:
+  name: social
+  screenUser: admin
+  timezone: Asia/Kuala_Lumpur
+  checkAt: "18:00"
+  loginChecks: "X=x.com:auth_token,Facebook=facebook.com:c_user,LinkedIn=linkedin.com:li_at"
+  ntfyUrl: ""            # https://ntfy.sh/<long-random-topic>
+ingress:
+  enabled: true
+  className: nginx       # your cluster's ingress class
+  host: social-box.example.com
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    # cert-manager.io/cluster-issuer: letsencrypt

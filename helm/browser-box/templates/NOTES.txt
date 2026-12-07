@@ -1,0 +1,26 @@
+Browser box "{{ .Values.box.name | default .Release.Name }}" is starting (one Chrome, profile on {{ if .Values.persistence.enabled }}a persistent volume{{ else }}an emptyDir - logins are LOST on restart{{ end }}).
+
+Get the secrets:
+  export TOKEN=$(kubectl -n {{ .Release.Namespace }} get secret {{ include "box.secretName" . }} -o jsonpath='{.data.MCP_TOKEN}' | base64 -d)
+  export PASS=$(kubectl -n {{ .Release.Namespace }} get secret {{ include "box.secretName" . }} -o jsonpath='{.data.SCREEN_PASS}' | base64 -d)
+
+{{- $url := include "box.publicUrl" . }}
+{{- if $url }}
+
+1. Remote screen (log in to your sites here):
+   {{ $url }}/screen/vnc.html?path=screen/websockify&autoconnect=1&resize=scale
+   user: {{ .Values.box.screenUser }}   password: $PASS
+
+2. Connector URL for Claude / MCP clients (SECRET):
+   echo {{ $url }}/$TOKEN/mcp
+{{- else }}
+
+No ingress enabled. Try it locally:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "box.fullname" . }} 8080:{{ .Values.service.port }}
+  Screen:    http://localhost:8080/screen/vnc.html?path=screen/websockify&autoconnect=1&resize=scale
+  Connector: http://localhost:8080/$TOKEN/mcp
+{{- end }}
+{{- if not .Values.box.ntfyUrl }}
+
+Alerts are off: set box.ntfyUrl to get a push when a site logs out.
+{{- end }}

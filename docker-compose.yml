@@ -1,0 +1,20 @@
+# Browser box on any machine with Docker (VPS, home PC, NAS).
+# 1. cp .env.example .env and fill it in
+# 2. docker compose up -d
+# With DOMAIN set, the box gets its own HTTPS certificate (ports 80 and 443 must reach it).
+# Without DOMAIN, it serves plain HTTP on port 8080: put it behind your own HTTPS proxy.
+services:
+  browser-box:
+    image: ${BOX_IMAGE:-ghcr.io/rrakib/browser-box:0.1.0}
+    container_name: ${BOX_NAME:-browser-box}
+    restart: unless-stopped
+    env_file: .env
+    shm_size: 1gb
+    stop_grace_period: 45s     # lets Chrome save cookies (logins) on shutdown
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+      - "${HTTPS_PORT:-8443}:8443"
+    volumes:
+      - box-data:/data
+volumes:
+  box-data:

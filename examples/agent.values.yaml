@@ -1,0 +1,17 @@
+# A box for an agent that needs a browser but no social logins
+# (research, form filling, dashboards). No login checks: only alerts if Chrome is down.
+# helm upgrade --install research-agent ./helm/browser-box -n browser-boxes -f examples/agent.values.yaml
+image:
+  repository: ghcr.io/rrakib/browser-box
+box:
+  name: research-agent
+  loginChecks: ""
+  ntfyUrl: ""
+  mcpExtraArgs: "--caps vision"
+resources:
+  requests: {cpu: 250m, memory: 1Gi}
+  limits: {memory: 2Gi}
+ingress:
+  enabled: true
+  className: nginx
+  host: research-box.example.com

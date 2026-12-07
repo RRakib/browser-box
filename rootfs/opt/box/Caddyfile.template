@@ -1,0 +1,37 @@
+{
+	admin off
+	persist_config off
+	http_port 8080
+	https_port 8443
+	storage file_system /data/caddy
+}
+
+__SITE__ {
+	# No access log on purpose: it would record the secret connector path.
+
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# Connector for AI agents. The secret token in the path is the key.
+	handle /__TOKEN__/* {
+		uri strip_prefix /__TOKEN__
+		reverse_proxy 127.0.0.1:8931 {
+			header_up Host localhost:8931
+			flush_interval -1
+		}
+	}
+
+	# Remote screen (noVNC), behind a password.
+	handle /screen/* {
+		basic_auth {
+			__SCREEN_USER__ __SCREEN_HASH__
+		}
+		uri strip_prefix /screen
+		reverse_proxy 127.0.0.1:6080
+	}
+
+	handle {
+		respond 404
+	}
+}

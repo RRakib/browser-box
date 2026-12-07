@@ -1,0 +1,121 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "box.fullname" . }}
+  labels:
+    {{- include "box.labels" . | nindent 4 }}
+spec:
+  # Exactly one: two Chromes on one profile would corrupt the logins.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "box.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "box.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      annotations:
+        checksum/settings: {{ .Values.box | toJson | sha256sum | trunc 16 }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      # Gives Chrome time to write cookies to disk on shutdown.
+      terminationGracePeriodSeconds: 45
+      containers:
+        - name: browser-box
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: BOX_NAME
+              value: {{ .Values.box.name | default .Release.Name | quote }}
+            - name: SCREEN_USER
+              value: {{ .Values.box.screenUser | quote }}
+            - name: TZ
+              value: {{ .Values.box.timezone | quote }}
+            - name: CHECK_AT
+              value: {{ .Values.box.checkAt | quote }}
+            - name: LOGIN_CHECKS
+              value: {{ .Values.box.loginChecks | quote }}
+            - name: NTFY_URL
+              value: {{ .Values.box.ntfyUrl | quote }}
+            - name: SCREEN_SIZE
+              value: {{ .Values.box.screenSize | quote }}
+            - name: CHROME_SANDBOX
+              value: {{ .Values.box.chromeSandbox | quote }}
+            - name: CHROME_EXTRA_ARGS
+              value: {{ .Values.box.chromeExtraArgs | quote }}
+            - name: MCP_EXTRA_ARGS
+              value: {{ .Values.box.mcpExtraArgs | quote }}
+            - name: PUBLIC_URL
+              value: {{ include "box.publicUrl" . | quote }}
+            - name: MCP_TOKEN
+              valueFrom:
+                secretKeyRef: {name: {{ include "box.secretName" . }}, key: MCP_TOKEN}
+            - name: SCREEN_PASS
+              valueFrom:
+                secretKeyRef: {name: {{ include "box.secretName" . }}, key: SCREEN_PASS}
+            - name: NTFY_TOKEN
+              valueFrom:
+                secretKeyRef: {name: {{ include "box.secretName" . }}, key: NTFY_TOKEN, optional: true}
+            {{- with .Values.box.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: dshm
+              mountPath: /dev/shm
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default (printf "%s-data" (include "box.fullname" .)) }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.shmSize }}
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

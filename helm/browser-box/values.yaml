@@ -1,0 +1,98 @@
+# One release = one browser box (one Chrome profile, one set of logins).
+# Install a separate release per agent or account set.
+
+image:
+  repository: ghcr.io/rrakib/browser-box   # change to where you push the image
+  tag: ""                                  # defaults to the chart appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+box:
+  # Label used in alert titles, e.g. "social".
+  name: ""
+  # Remote screen username (password lives in the Secret).
+  screenUser: admin
+  # Time zone for the daily login check.
+  timezone: UTC
+  # Daily login check time (HH:MM in timezone), or "off".
+  checkAt: "18:00"
+  # Sites to watch: Name=domain:cookie, comma separated. Empty = only check Chrome is up.
+  # Common cookies: X  x.com:auth_token · Facebook facebook.com:c_user · LinkedIn linkedin.com:li_at
+  #                 Instagram instagram.com:sessionid · Reddit reddit.com:reddit_session
+  loginChecks: ""
+  # Alerts: full ntfy topic URL, e.g. https://ntfy.sh/<long-random-topic>. Empty = log only.
+  ntfyUrl: ""
+  screenSize: 1440x900
+  # Chrome's own sandbox; most clusters block what it needs. The pod is the isolation boundary.
+  chromeSandbox: false
+  chromeExtraArgs: ""
+  # Extra Playwright MCP flags, e.g. "--caps vision" or "--blocked-origins https://ads.example".
+  mcpExtraArgs: ""
+  extraEnv: []
+
+secrets:
+  # Use an existing Secret with keys MCP_TOKEN and SCREEN_PASS (and optionally NTFY_TOKEN).
+  existingSecret: ""
+  # Or set them here. Empty = generated once and kept on upgrades.
+  mcpToken: ""
+  screenPass: ""
+  ntfyToken: ""
+
+persistence:
+  enabled: true
+  existingClaim: ""
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 5Gi
+
+# Chrome with a few heavy tabs (Facebook, LinkedIn) needs 1.5–2 GB.
+resources:
+  requests:
+    cpu: 250m
+    memory: 1536Mi
+  limits:
+    memory: 3Gi
+
+# Size of /dev/shm (Chrome shared memory).
+shmSize: 1Gi
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""                 # e.g. box.example.com
+  annotations:
+    # Streaming and websockets (nginx ingress). Harmless on other controllers.
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    # cert-manager.io/cluster-issuer: letsencrypt
+  tls:
+    enabled: true
+    secretName: ""         # defaults to <release>-tls
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
