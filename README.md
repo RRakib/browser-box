@@ -117,7 +117,7 @@ Pinned: Playwright MCP `0.0.86` (`--build-arg MCP_VERSION=...` to change). Rebui
 | `rootfs/opt/box/bin/start-mcp.sh` | Playwright MCP over CDP, local-only |
 | `rootfs/opt/box/bin/check-logins.mjs` | cookie-based login check + ntfy alert, once or daily |
 | `rootfs/opt/box/Caddyfile.template` | secret connector path, password-protected screen, `/healthz`, 404 elsewhere |
-| `rootfs/opt/box/supervisord.conf` | Xvfb, openbox, Chrome, x11vnc, noVNC, MCP, Caddy, login check |
+| `rootfs/opt/box/supervisord.conf` | TigerVNC (virtual screen + VNC), openbox, Chrome, noVNC, MCP, Caddy, login check |
 | `helm/browser-box/` | Kubernetes chart, one release per box |
 | `docker-compose.yml`, `.env.example` | plain Docker |
 | `examples/` | values for a social-media box and a no-login agent box |

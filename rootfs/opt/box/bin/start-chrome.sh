@@ -14,6 +14,9 @@ if [ -z "$CHROME" ]; then
 fi
 [ -x "$CHROME" ] || { echo "Chromium not found (looked in $BROWSERS_DIR)" >&2; exit 1; }
 
+# Wait for the virtual screen (TigerVNC) to be up.
+for _ in $(seq 1 30); do [ -e "/tmp/.X11-unix/X${DISPLAY#:}" ] && break; sleep 1; done
+
 mkdir -p "$PROFILE_DIR"
 # A crash or a pod move can leave lock files that stop Chrome reopening the profile.
 rm -f "$PROFILE_DIR"/Singleton{Lock,Cookie,Socket}

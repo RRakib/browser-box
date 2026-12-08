@@ -16,7 +16,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates curl tini tzdata supervisor \
-      xvfb openbox x11vnc novnc websockify \
+      tigervnc-standalone-server openbox novnc websockify \
       fonts-noto-core fonts-noto-cjk fonts-noto-color-emoji \
  && rm -rf /var/lib/apt/lists/*
 

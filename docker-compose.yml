@@ -5,7 +5,7 @@
 # Without DOMAIN, it serves plain HTTP on port 8080: put it behind your own HTTPS proxy.
 services:
   browser-box:
-    image: ${BOX_IMAGE:-ghcr.io/rrakib/browser-box:0.1.1}
+    image: ${BOX_IMAGE:-ghcr.io/rrakib/browser-box:0.1.2}
     container_name: ${BOX_NAME:-browser-box}
     restart: unless-stopped
     env_file: .env
