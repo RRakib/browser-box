@@ -2,5 +2,5 @@ apiVersion: v2
 name: browser-box
 description: Always-on, logged-in Chrome that AI agents drive over MCP, with a password-protected remote screen and login alerts. One release per agent or account set.
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 0.1.1
+appVersion: "0.1.1"
